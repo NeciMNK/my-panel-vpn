@@ -118,7 +118,12 @@
     "stepConnect": "Kết nối",
     "stepConnectHint": "Mở {app}, chọn máy chủ và bật kết nối.",
     "addSubscription": "Thêm gói đăng ký",
-    "copyLink": "Sao chép liên kết"
+    "copyLink": "Sao chép liên kết",
+    "tabGuide": "Instructions",
+    "routingExports": "Routing for manual import",
+    "routingExportsHint": "For apps that cannot take routing from the subscription. Copy and import it in the app.",
+    "v2rayngRules": "v2rayNG / v2rayN: custom routing rules (JSON)",
+    "v2raytunProfile": "v2RayTun: routing profile (base64)"
   },
   "menu": {
     "theme": "Chủ đề",
@@ -1562,7 +1567,9 @@
           "list": "List node backups",
           "start": "Start the restore"
         }
-      }
+      },
+      "skipReachabilityCheck": "Save without connection check",
+      "skipReachabilityCheckHint": "Save even if the node is offline right now, e.g. to change the address of a dead node."
     },
     "settings": {
       "defaultTag": "Mặc định",
@@ -2356,7 +2363,19 @@
           "test": "Connect to the backup server",
           "run": "Start the backup"
         }
-      }
+      },
+      "subGuide": "Instructions tab",
+      "subGuideDesc": "Markdown shown on the subscription page in a separate \"Instructions\" tab. Code blocks get a copy button. Leave empty to hide the tab.",
+      "subPerAppList": "Shared per-app list",
+      "subPerAppListDesc": "One package per line. Used by Happ and INCY when their own per-app list is empty. Long lists are gzip-compressed for INCY and sent to Happ in the subscription body.",
+      "subPerAppListUrl": "Send per-app list to INCY as a link",
+      "subPerAppListUrlDesc": "INCY downloads the list from <subscription>/per-app.txt instead of reading it from a header.",
+      "subIncyRoutingFromHapp": "Use the Happ routing profile",
+      "subIncyRoutingFromHappDesc": "INCY gets the same rule lists as Happ (built in the visual rule generator), so there is one profile to maintain.",
+      "subHappGeositeUrl": "Geosite file URL",
+      "subHappGeoipUrl": "Geoip file URL",
+      "subHeaderSizeWarning": "Subscription response headers for {client} are about {size} KB. Reverse proxies with a 4 KB header buffer (nginx default) reject such responses; raise proxy_buffer_size or shorten the lists.",
+      "subHappPerAppJsonNote": "Happ gets a per-app list over 1 KB only with the plain (base64) subscription, as body lines. When Happ is served JSON (auto-select without an entry server, JSON auto-detect) the per-app headers are left out so the response stays under 4 KB."
     },
     "xray": {
       "importRules": "Nhập quy tắc",

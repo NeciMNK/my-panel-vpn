@@ -49,6 +49,7 @@ function defaultValues(): NodeFormValues {
     hasStoredToken: false,
     enable: true,
     allowPrivateAddress: false,
+    skipReachabilityCheck: false,
     tlsVerifyMode: 'verify',
     pinnedCertSha256: '',
     inboundSyncMode: 'all',
@@ -162,6 +163,7 @@ export default function NodeFormModal({
       alertMemory: values.alertMemory || 0,
     };
     if (token) payload.apiToken = token;
+    if (mode === 'edit' && values.skipReachabilityCheck) payload.skipReachabilityCheck = true;
     return payload;
   }
 
@@ -337,6 +339,17 @@ export default function NodeFormModal({
             >
               <Switch />
             </FormField>
+
+            {mode === 'edit' && (
+              <FormField
+                label={t('pages.nodes.skipReachabilityCheck')}
+                name="skipReachabilityCheck"
+                valueProp="checked"
+                tooltip={t('pages.nodes.skipReachabilityCheckHint')}
+              >
+                <Switch />
+              </FormField>
+            )}
 
             <FormField
               label={t('pages.nodes.tlsVerifyMode')}

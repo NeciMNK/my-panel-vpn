@@ -45,6 +45,8 @@ export const NodeRecordSchema = z
     country: z.string().optional(),
     alertCpu: z.number().optional(),
     alertMemory: z.number().optional(),
+    // Request-only: saves an edit to a node that is offline right now.
+    skipReachabilityCheck: z.boolean().optional(),
     // Multi-hop node tree (#4983): a node's stable GUID, its parent's GUID, and
     // whether it's a read-only transitive sub-node surfaced from a downstream node.
     guid: z.string().optional(),
@@ -83,6 +85,7 @@ export const NodeFormSchema = z
     hasStoredToken: z.boolean().optional().default(false),
     enable: z.boolean(),
     allowPrivateAddress: z.boolean(),
+    skipReachabilityCheck: z.boolean().optional().default(false),
     tlsVerifyMode: z.enum(['verify', 'skip', 'pin', 'mtls']),
     pinnedCertSha256: z.string().optional().default(''),
     inboundSyncMode: z.enum(['all', 'selected']).optional().default('all'),

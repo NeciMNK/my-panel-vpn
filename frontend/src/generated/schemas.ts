@@ -320,6 +320,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "subExpiredTemplate": {
         "type": "string"
       },
+      "subGuide": {
+        "description": "SubGuide is Markdown shown on the subscription page's Instructions tab.",
+        "type": "string"
+      },
       "subHappAlwaysHwid": {
         "type": "boolean"
       },
@@ -485,6 +489,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subIncyResolveEnable": {
         "type": "string"
       },
+      "subIncyRoutingFromHapp": {
+        "type": "boolean"
+      },
       "subIncyRoutingRules": {
         "type": "string"
       },
@@ -544,6 +551,13 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "subPathAliases": {
         "type": "string"
+      },
+      "subPerAppList": {
+        "description": "SubPerAppList is the package list Happ and INCY share when their own list is blank.",
+        "type": "string"
+      },
+      "subPerAppListUrl": {
+        "type": "boolean"
       },
       "subPort": {
         "maximum": 65535,
@@ -789,6 +803,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subEnableRouting",
       "subEncrypt",
       "subExpiredTemplate",
+      "subGuide",
       "subHappAlwaysHwid",
       "subHappAutoConnect",
       "subHappAutoConnectType",
@@ -843,6 +858,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subIncyResolveDnsDomain",
       "subIncyResolveDnsIp",
       "subIncyResolveEnable",
+      "subIncyRoutingFromHapp",
       "subIncyRoutingRules",
       "subIncySortOrder",
       "subIncySupportEmail",
@@ -863,6 +879,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "subListen",
       "subPath",
       "subPathAliases",
+      "subPerAppList",
+      "subPerAppListUrl",
       "subPort",
       "subProfileMode",
       "subProfileUrl",
@@ -1193,6 +1211,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "subExpiredTemplate": {
         "type": "string"
       },
+      "subGuide": {
+        "description": "SubGuide is Markdown shown on the subscription page's Instructions tab.",
+        "type": "string"
+      },
       "subHappAlwaysHwid": {
         "type": "boolean"
       },
@@ -1358,6 +1380,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subIncyResolveEnable": {
         "type": "string"
       },
+      "subIncyRoutingFromHapp": {
+        "type": "boolean"
+      },
       "subIncyRoutingRules": {
         "type": "string"
       },
@@ -1417,6 +1442,13 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "subPathAliases": {
         "type": "string"
+      },
+      "subPerAppList": {
+        "description": "SubPerAppList is the package list Happ and INCY share when their own list is blank.",
+        "type": "string"
+      },
+      "subPerAppListUrl": {
+        "type": "boolean"
       },
       "subPort": {
         "maximum": 65535,
@@ -1671,6 +1703,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subEnableRouting",
       "subEncrypt",
       "subExpiredTemplate",
+      "subGuide",
       "subHappAlwaysHwid",
       "subHappAutoConnect",
       "subHappAutoConnectType",
@@ -1725,6 +1758,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subIncyResolveDnsDomain",
       "subIncyResolveDnsIp",
       "subIncyResolveEnable",
+      "subIncyRoutingFromHapp",
       "subIncyRoutingRules",
       "subIncySortOrder",
       "subIncySupportEmail",
@@ -1745,6 +1779,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "subListen",
       "subPath",
       "subPathAliases",
+      "subPerAppList",
+      "subPerAppListUrl",
       "subPort",
       "subProfileMode",
       "subProfileUrl",
@@ -5590,6 +5626,10 @@ export const SCHEMAS: Record<string, unknown> = {
           "https"
         ],
         "type": "string"
+      },
+      "skipReachabilityCheck": {
+        "description": "SkipReachabilityCheck saves an edit to a node that is offline right now;\nit is never stored, the next heartbeat reports the real state.",
+        "type": "boolean"
       },
       "tlsVerifyMode": {
         "enum": [
