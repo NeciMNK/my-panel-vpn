@@ -585,9 +585,6 @@ func (a *SUBController) subs(c *gin.Context) {
 		header := subReq.subscriptionUserinfo(traffic)
 		metadata := a.metadataForSubRequest(func() *SubService { return subReq }, subId, builtinProfileURL(c, scheme, hostWithPort), host)
 		a.ApplyCommonHeaders(c, header, a.updateInterval, metadata.Title, metadata.SupportURL, metadata.ProfileURL, metadata.Announce, a.subEnableRouting, a.subRoutingRules, a.subHideSettings)
-		if happManaged && len(joinPackageList(a.happConfig.PerAppList)) > happHeaderListMax {
-			c.Writer.Header().Del("Per-App-Proxy-List")
-		}
 
 		// Incy's profile rides the raw body; other clients must not see that line (#6062).
 		if IsIncyClient(userAgent) && a.subIncyEnableRouting {
@@ -1138,6 +1135,12 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 
 	ApplyHappHeaders(c, a.happConfig, happManaged)
+	if happManaged && len(joinPackageList(a.happConfig.PerAppList)) > happHeaderListMax {
+		// Every format drops it: past 4 KB nginx answers 502. Only a raw body has
+		// the #per-app lines; a JSON one loses per-app rather than the whole update.
+		c.Writer.Header().Del("Per-App-Proxy-Mode")
+		c.Writer.Header().Del("Per-App-Proxy-List")
+	}
 	incyCfg := a.incyConfig
 	if incyClient {
 		incyCfg.PerAppProxyListURL = a.perAppListLink(c)

@@ -193,8 +193,8 @@ func TestHappPerAppListRidesTheBody(t *testing.T) {
 			if got := resp.Header().Get("Per-App-Proxy-List") != ""; got != tc.wantHeader {
 				t.Fatalf("Per-App-Proxy-List header present=%v, want %v", got, tc.wantHeader)
 			}
-			if resp.Header().Get("Per-App-Proxy-Mode") != "on" {
-				t.Fatal("Per-App-Proxy-Mode header missing")
+			if got := resp.Header().Get("Per-App-Proxy-Mode") == "on"; got != tc.wantHeader {
+				t.Fatalf("Per-App-Proxy-Mode header present=%v, want %v", got, tc.wantHeader)
 			}
 		})
 	}
@@ -277,6 +277,52 @@ func TestSubInfoCarriesGuideAndRoutingExports(t *testing.T) {
 			}
 			if got := info.RoutingExports != nil && info.RoutingExports.V2rayNGRules != ""; got != tc.wantExports {
 				t.Fatalf("exports present=%v, want %v", got, tc.wantExports)
+			}
+		})
+	}
+}
+
+func headerBytes(h http.Header) int {
+	total := 0
+	for name, values := range h {
+		for _, v := range values {
+			total += len(name) + len(v) + 4
+		}
+	}
+	return total
+}
+
+// Stand bug on #116: Happ served JSON (entryless auto-select, #113) never reached
+// the body-line code, so a 224-app list kept headers at 6.4 KB and nginx 502'd.
+func TestHappJsonResponseDropsOversizedPerAppHeaders(t *testing.T) {
+	seedSubDB(t)
+	seedSubInbound(t, "s1", "perappjson", 4485, 1, `{"network":"tcp","security":"none"}`)
+	for _, tc := range []struct {
+		name       string
+		list       string
+		wantHeader bool
+	}{
+		{"224-app list leaves the headers", strings.Join(longPackageList(224), "\n"), false},
+		{"short list keeps them", "com.a\ncom.b", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			router := nativeSubRouter(
+				WithSUBJsonEnabled(true),
+				WithSUBJsonAutoDetect(true),
+				WithSUBJsonUserAgentRegex(`(?i)happ`),
+				WithSUBHappConfig(HappConfig{AutoDetect: true, PerAppMode: "include", PerAppList: tc.list}),
+			)
+			resp := serveSub(t, router, "http://sub.example.com/sub/s1", "Happ/3.0")
+			if !strings.HasPrefix(resp.Header().Get("Content-Type"), "application/json") {
+				t.Fatalf("Happ was not served JSON: %q", resp.Header().Get("Content-Type"))
+			}
+			gotList := resp.Header().Get("Per-App-Proxy-List") != ""
+			gotMode := resp.Header().Get("Per-App-Proxy-Mode") != ""
+			if gotList != tc.wantHeader || gotMode != tc.wantHeader {
+				t.Fatalf("per-app headers list=%v mode=%v, want %v", gotList, gotMode, tc.wantHeader)
+			}
+			if size := headerBytes(resp.Header()); size > 4096 {
+				t.Fatalf("JSON response headers = %d B, over a 4 KB proxy buffer", size)
 			}
 		})
 	}

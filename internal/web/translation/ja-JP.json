@@ -2374,7 +2374,8 @@
       "subIncyRoutingFromHappDesc": "INCY gets the same rule lists as Happ (built in the visual rule generator), so there is one profile to maintain.",
       "subHappGeositeUrl": "Geosite file URL",
       "subHappGeoipUrl": "Geoip file URL",
-      "subHeaderSizeWarning": "Subscription response headers for {client} are about {size} KB. Reverse proxies with a 4 KB header buffer (nginx default) reject such responses; raise proxy_buffer_size or shorten the lists."
+      "subHeaderSizeWarning": "Subscription response headers for {client} are about {size} KB. Reverse proxies with a 4 KB header buffer (nginx default) reject such responses; raise proxy_buffer_size or shorten the lists.",
+      "subHappPerAppJsonNote": "Happ gets a per-app list over 1 KB only with the plain (base64) subscription, as body lines. When Happ is served JSON (auto-select without an entry server, JSON auto-detect) the per-app headers are left out so the response stays under 4 KB."
     },
     "xray": {
       "importRules": "ルールをインポート",

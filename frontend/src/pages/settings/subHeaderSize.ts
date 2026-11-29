@@ -8,7 +8,7 @@ export type SubHeaderClient = 'happ' | 'incy';
 // 502 and the app shows a failed update, which is how the 224-app list broke.
 export const SUB_HEADER_LIMIT = 4096;
 
-// Mirrors the backend: Happ moves a list above this into the raw body and INCY
+// Mirrors the backend: Happ drops a list above this from the headers and INCY
 // gzips one above its own threshold.
 const HAPP_HEADER_LIST_MAX = 1024;
 const INCY_GZIP_THRESHOLD = 512;
@@ -42,6 +42,23 @@ function routingHeader(source: string): string {
 const textHeader = (name: string, value: string) =>
   value.trim() ? header(name, 'base64:' + toBase64Utf8(value.trim())) : 0;
 
+function happPerAppList(s: AllSetting): string {
+  if (!s.subHappPerAppMode || s.subHappPerAppMode === 'off') return '';
+  return joinPackageList(s.subHappPerAppList.trim() ? s.subHappPerAppList : s.subPerAppList);
+}
+
+const happPerAppHeaders = (s: AllSetting) =>
+  happPerAppList(s)
+    ? header('Per-App-Proxy-Mode', s.subHappPerAppMode) +
+      header('Per-App-Proxy-List', happPerAppList(s))
+    : 0;
+
+// The backend drops both per-app headers in every format past this size; only a
+// raw body still carries them as #per-app lines, a JSON one goes without.
+export function happPerAppListTooLong(s: AllSetting): boolean {
+  return s.subHappAutoDetect && happPerAppList(s).length > HAPP_HEADER_LIST_MAX;
+}
+
 export function estimateSubHeaderBytes(s: AllSetting, client: SubHeaderClient): number {
   let total = BASE_HEADER_BYTES;
   total += textHeader('Profile-Title', s.subTitle);
@@ -60,10 +77,7 @@ export function estimateSubHeaderBytes(s: AllSetting, client: SubHeaderClient): 
     total += header('Sub-Info-Button-Link', s.subHappSubInfoButtonLink.trim());
     total += header('Exclude-Routes', s.subHappExcludeRoutes.trim());
     total += header('Color-Profile', s.subHappColorProfile.trim());
-    if (s.subHappPerAppMode && s.subHappPerAppMode !== 'off') {
-      const list = joinPackageList(s.subHappPerAppList.trim() ? s.subHappPerAppList : shared);
-      if (list.length <= HAPP_HEADER_LIST_MAX) total += header('Per-App-Proxy-List', list);
-    }
+    if (!happPerAppListTooLong(s)) total += happPerAppHeaders(s);
     return total;
   }
 

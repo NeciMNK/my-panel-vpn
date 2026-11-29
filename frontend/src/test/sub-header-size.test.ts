@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { AllSetting } from '@/models/setting';
-import { estimateSubHeaderBytes, SUB_HEADER_LIMIT } from '@/pages/settings/subHeaderSize';
+import {
+  estimateSubHeaderBytes,
+  happPerAppListTooLong,
+  SUB_HEADER_LIMIT,
+} from '@/pages/settings/subHeaderSize';
 
 const apps = Array.from({ length: 224 }, (_, i) => `com.vendor${i}.application.package`).join('\n');
 const settings = (patch: Partial<AllSetting>) => Object.assign(new AllSetting(), patch);
@@ -37,7 +41,25 @@ describe('subscription header size estimate', () => {
     expect(
       estimateSubHeaderBytes(short, 'happ') -
         estimateSubHeaderBytes(settings({ subHappAutoDetect: true }), 'happ'),
-    ).toBe('Per-App-Proxy-List'.length + 'com.a,com.b'.length + 4);
+    ).toBe(
+      'Per-App-Proxy-Mode'.length +
+        'on'.length +
+        4 +
+        'Per-App-Proxy-List'.length +
+        'com.a,com.b'.length +
+        4,
+    );
+  });
+
+  it('flags the long Happ list a JSON (auto-select) response goes without', () => {
+    const long = settings({
+      subHappAutoDetect: true,
+      subHappPerAppMode: 'on',
+      subPerAppList: apps,
+    });
+    expect(happPerAppListTooLong(long)).toBe(true);
+    expect(happPerAppListTooLong({ ...long, subHappPerAppMode: 'off' } as AllSetting)).toBe(false);
+    expect(happPerAppListTooLong({ ...long, subPerAppList: 'com.a' } as AllSetting)).toBe(false);
   });
 
   it('counts an inline Happ routing profile but not a remote URL', () => {
