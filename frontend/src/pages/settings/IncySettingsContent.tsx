@@ -10,6 +10,7 @@ import {
 import type { AllSetting } from '@/models/setting';
 import { SettingListItem } from '@/components/ui';
 import { catTabLabel } from './catTabLabel';
+import SubHeaderSizeAlert from './SubHeaderSizeAlert';
 
 interface IncySettingsContentProps {
   allSetting: AllSetting;
@@ -36,6 +37,7 @@ export default function IncySettingsContent({
 
   return (
     <>
+      <SubHeaderSizeAlert allSetting={allSetting} client="incy" />
       <SettingListItem
         paddings="small"
         title={t('pages.settings.subIncyAppAutoDetect')}
@@ -472,11 +474,23 @@ export default function IncySettingsContent({
                 </SettingListItem>
                 <SettingListItem
                   paddings="small"
+                  title={t('pages.settings.subIncyRoutingFromHapp')}
+                  description={t('pages.settings.subIncyRoutingFromHappDesc')}
+                >
+                  <Switch
+                    aria-label={t('pages.settings.subIncyRoutingFromHapp')}
+                    checked={allSetting.subIncyRoutingFromHapp}
+                    onChange={(v) => updateSetting({ subIncyRoutingFromHapp: v })}
+                  />
+                </SettingListItem>
+                <SettingListItem
+                  paddings="small"
                   title={t('pages.settings.subIncyRoutingRules')}
                   badge={remoteSourceBadge(allSetting.subIncyRoutingRules)}
                   description={t('pages.settings.subIncyRoutingRulesDesc')}
                 >
                   <Input.TextArea
+                    disabled={allSetting.subIncyRoutingFromHapp}
                     value={allSetting.subIncyRoutingRules}
                     placeholder="incy://routing/onadd/... or https://.../DEFAULT.JSON"
                     onChange={(e) => updateSetting({ subIncyRoutingRules: e.target.value })}

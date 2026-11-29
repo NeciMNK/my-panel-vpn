@@ -346,6 +346,10 @@
           "subExpiredTemplate": {
             "type": "string"
           },
+          "subGuide": {
+            "description": "SubGuide is Markdown shown on the subscription page's Instructions tab.",
+            "type": "string"
+          },
           "subHappAlwaysHwid": {
             "type": "boolean"
           },
@@ -511,6 +515,9 @@
           "subIncyResolveEnable": {
             "type": "string"
           },
+          "subIncyRoutingFromHapp": {
+            "type": "boolean"
+          },
           "subIncyRoutingRules": {
             "type": "string"
           },
@@ -570,6 +577,13 @@
           },
           "subPathAliases": {
             "type": "string"
+          },
+          "subPerAppList": {
+            "description": "SubPerAppList is the package list Happ and INCY share when their own list is blank.",
+            "type": "string"
+          },
+          "subPerAppListUrl": {
+            "type": "boolean"
           },
           "subPort": {
             "maximum": 65535,
@@ -815,6 +829,7 @@
           "subEnableRouting",
           "subEncrypt",
           "subExpiredTemplate",
+          "subGuide",
           "subHappAlwaysHwid",
           "subHappAutoConnect",
           "subHappAutoConnectType",
@@ -869,6 +884,7 @@
           "subIncyResolveDnsDomain",
           "subIncyResolveDnsIp",
           "subIncyResolveEnable",
+          "subIncyRoutingFromHapp",
           "subIncyRoutingRules",
           "subIncySortOrder",
           "subIncySupportEmail",
@@ -889,6 +905,8 @@
           "subListen",
           "subPath",
           "subPathAliases",
+          "subPerAppList",
+          "subPerAppListUrl",
           "subPort",
           "subProfileMode",
           "subProfileUrl",
@@ -1219,6 +1237,10 @@
           "subExpiredTemplate": {
             "type": "string"
           },
+          "subGuide": {
+            "description": "SubGuide is Markdown shown on the subscription page's Instructions tab.",
+            "type": "string"
+          },
           "subHappAlwaysHwid": {
             "type": "boolean"
           },
@@ -1384,6 +1406,9 @@
           "subIncyResolveEnable": {
             "type": "string"
           },
+          "subIncyRoutingFromHapp": {
+            "type": "boolean"
+          },
           "subIncyRoutingRules": {
             "type": "string"
           },
@@ -1443,6 +1468,13 @@
           },
           "subPathAliases": {
             "type": "string"
+          },
+          "subPerAppList": {
+            "description": "SubPerAppList is the package list Happ and INCY share when their own list is blank.",
+            "type": "string"
+          },
+          "subPerAppListUrl": {
+            "type": "boolean"
           },
           "subPort": {
             "maximum": 65535,
@@ -1697,6 +1729,7 @@
           "subEnableRouting",
           "subEncrypt",
           "subExpiredTemplate",
+          "subGuide",
           "subHappAlwaysHwid",
           "subHappAutoConnect",
           "subHappAutoConnectType",
@@ -1751,6 +1784,7 @@
           "subIncyResolveDnsDomain",
           "subIncyResolveDnsIp",
           "subIncyResolveEnable",
+          "subIncyRoutingFromHapp",
           "subIncyRoutingRules",
           "subIncySortOrder",
           "subIncySupportEmail",
@@ -1771,6 +1805,8 @@
           "subListen",
           "subPath",
           "subPathAliases",
+          "subPerAppList",
+          "subPerAppListUrl",
           "subPort",
           "subProfileMode",
           "subProfileUrl",
@@ -5617,6 +5653,10 @@
             ],
             "type": "string"
           },
+          "skipReachabilityCheck": {
+            "description": "SkipReachabilityCheck saves an edit to a node that is offline right now;\nit is never stored, the next heartbeat reports the real state.",
+            "type": "boolean"
+          },
           "tlsVerifyMode": {
             "enum": [
               "verify",
@@ -7768,7 +7808,7 @@
     },
     {
       "name": "Subscription Balancers",
-      "description": "Client-side balancers for the JSON subscription: each enabled balancer is emitted as one extra config document whose members are the proxy outbounds of the selected inbounds (routing.balancers + burstObservatory). Managed in Settings → Sub Balancers."
+      "description": "Client-side balancers for the JSON subscription: each enabled balancer is emitted as one extra config document whose members are the proxy outbounds of the selected inbounds (routing.balancers + burstObservatory). Managed in Settings → Sub Balancers; ones with exitForeign or exitNodeIds are the Nodes page auto-select without an entry server, served to Happ, INCY and v2rayN/v2rayNG as JSON from the plain subscription link even with JSON off, with Russian sites direct."
     },
     {
       "name": "Backups",

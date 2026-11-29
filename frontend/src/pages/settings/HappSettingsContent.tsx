@@ -13,6 +13,7 @@ import { SettingListItem } from '@/components/ui';
 import { buildHappPresetDeeplink } from './happPresets';
 import HappRoutingEditorModal from './HappRoutingEditorModal';
 import { catTabLabel } from './catTabLabel';
+import SubHeaderSizeAlert from './SubHeaderSizeAlert';
 
 interface HappSettingsContentProps {
   allSetting: AllSetting;
@@ -51,6 +52,7 @@ export default function HappSettingsContent({
   return (
     <>
       {messageContextHolder}
+      <SubHeaderSizeAlert allSetting={allSetting} client="happ" />
       <SettingListItem
         paddings="small"
         title={t('pages.settings.subHappAutoDetect')}

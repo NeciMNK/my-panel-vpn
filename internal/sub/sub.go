@@ -239,6 +239,11 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		SubIncyRoutingRules = ""
 	}
 
+	SubIncyRoutingFromHapp, _ := s.settingService.GetSubIncyRoutingFromHapp()
+	SubPerAppListUrl, _ := s.settingService.GetSubPerAppListUrl()
+	SubGuide, _ := s.settingService.GetSubGuide()
+	SubPerAppList, _ := s.settingService.GetSubPerAppList()
+
 	happCfg := HappConfig{}
 	happCfg.AutoDetect, _ = s.settingService.GetSubHappAutoDetect()
 	happCfg.RoutingUpdate, _ = s.settingService.GetSubHappRoutingUpdate()
@@ -284,6 +289,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	incyCfg.PerAppProxyEnable, _ = s.settingService.GetSubIncyPerAppEnable()
 	incyCfg.PerAppProxyMode, _ = s.settingService.GetSubIncyPerAppMode()
 	incyCfg.PerAppProxyList, _ = s.settingService.GetSubIncyPerAppList()
+	applySharedPerAppList(SubPerAppList, &happCfg, &incyCfg)
 	incyCfg.FragmentationEnable, _ = s.settingService.GetSubIncyFragmentationEnable()
 	incyCfg.FragmentationLength, _ = s.settingService.GetSubIncyFragmentLength()
 	incyCfg.FragmentationInterval, _ = s.settingService.GetSubIncyFragmentInterval()
@@ -386,6 +392,9 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		WithSUBIncyConfig(incyCfg),
 		WithSUBIncyEnableRouting(SubIncyEnableRouting),
 		WithSUBIncyRoutingRules(SubIncyRoutingRules),
+		WithSUBIncyRoutingFromHapp(SubIncyRoutingFromHapp),
+		WithSUBPerAppListURL(SubPerAppListUrl),
+		WithSUBGuide(SubGuide),
 	)
 
 	return engine, nil

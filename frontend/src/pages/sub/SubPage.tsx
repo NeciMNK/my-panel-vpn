@@ -5,6 +5,7 @@ import type { TabsProps } from 'antd';
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
+  BookOutlined,
   CustomerServiceOutlined,
   LinkOutlined,
   UnorderedListOutlined,
@@ -15,6 +16,7 @@ import { setMessageInstance } from '@/utils/messageBus';
 import { useTheme } from '@/hooks/useTheme';
 import SubAppsTab from './SubAppsTab';
 import SubConfigsTab from './SubConfigsTab';
+import SubGuideTab from './SubGuideTab';
 import SubHeader from './SubHeader';
 import SubHero from './SubHero';
 import SubLinksTab from './SubLinksTab';
@@ -31,6 +33,8 @@ const subTitle = subData.subTitle || '';
 const subSupportUrl = subData.subSupportUrl || '';
 const updateHours = Number(subData.subUpdates || 0);
 const announce = subData.announce || '';
+const guide = subData.guide || '';
+const routingExports = subData.routingExports ?? null;
 const links: string[] = Array.isArray(subData.links) ? subData.links : [];
 const linkEmails: string[] = Array.isArray(subData.emails) ? subData.emails : [];
 const totalByte = Number(subData.totalByte || 0);
@@ -132,6 +136,14 @@ export default function SubPage() {
           </>
         ),
         children: <SubConfigsTab links={links} onCopy={copy} />,
+      });
+    }
+    if (guide.trim() || routingExports) {
+      items.push({
+        key: 'guide',
+        icon: <BookOutlined aria-hidden />,
+        label: t('subscription.tabGuide'),
+        children: <SubGuideTab guide={guide} exports={routingExports} onCopy={copy} />,
       });
     }
     return items;

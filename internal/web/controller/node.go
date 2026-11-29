@@ -189,7 +189,7 @@ func (a *NodeController) update(c *gin.Context) {
 		return
 	}
 	// A disabled node is never contacted, so a dead one can still be repointed; enabling it probes.
-	if n.Enable && n.OutboundTag == "" && old.OutboundTag == "" {
+	if n.Enable && !n.SkipReachabilityCheck && n.OutboundTag == "" && old.OutboundTag == "" {
 		if err := a.ensureReachable(c, n, id); err != nil {
 			jsonMsg(c, I18nWeb(c, "pages.nodes.toasts.update"), err)
 			return
@@ -203,7 +203,7 @@ func (a *NodeController) update(c *gin.Context) {
 		if err := a.xrayService.RestartXray(false); err != nil {
 			logger.Warning("apply node outbound bridge change failed:", err)
 		}
-		if n.Enable {
+		if n.Enable && !n.SkipReachabilityCheck {
 			if err := a.ensureReachable(c, n, id); err != nil {
 				jsonMsg(c, I18nWeb(c, "pages.nodes.toasts.update"), err)
 				return

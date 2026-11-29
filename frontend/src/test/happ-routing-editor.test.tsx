@@ -178,7 +178,7 @@ describe('Happ routing editor', () => {
       expect(dialog.queryByRole('alert')).toBeNull();
       expect(
         dialog.getAllByRole('textbox').map((field) => (field as HTMLTextAreaElement).value),
-      ).toEqual(['', '', '', '', '', '']);
+      ).toEqual(['', '', '', '', '', '', '', '']);
 
       fireEvent.click(screen.getByRole('tab', { name: 'Advanced editor' }));
       expect(JSON.parse(jsonEditor().state.doc.toString())).toEqual(nullableProfile);
@@ -189,6 +189,25 @@ describe('Happ routing editor', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     },
   );
+
+  it('sets and clears the profile geo file URLs from the basic tab', () => {
+    renderSettings(routingLink(profile, 'add'));
+    openEditor();
+    fireEvent.change(basicField('Geosite file URL'), {
+      target: { value: ' https://geo.example/geosite.dat ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Deeplink' }));
+    expect(generatedProfile()).toEqual({
+      ...profile,
+      Geositeurl: 'https://geo.example/geosite.dat',
+    });
+
+    openEditor();
+    expect(basicField('Geosite file URL').value).toBe('https://geo.example/geosite.dat');
+    fireEvent.change(basicField('Geosite file URL'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Deeplink' }));
+    expect(generatedProfile()).toEqual(profile);
+  });
 
   it('replaces only the edited null list with rules', () => {
     renderSettings(routingLink(nullableProfile, 'add'));

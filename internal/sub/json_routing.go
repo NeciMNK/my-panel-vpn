@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -34,6 +35,8 @@ type jsonRoutingSpec struct {
 	// Geoipurl); clients without them resolve geosite:/geoip: against standard files.
 	GeoSiteURL string
 	GeoIPURL   string
+	// GlobalProxy "false" sends unmatched traffic direct; manual-client exports follow it.
+	GlobalProxy string
 }
 
 func (s jsonRoutingSpec) empty() bool {
@@ -54,7 +57,7 @@ func (s jsonRoutingSpec) equal(other jsonRoutingSpec) bool {
 		slices.Equal(s.DirectSites, other.DirectSites) && slices.Equal(s.DirectIp, other.DirectIp) &&
 		slices.Equal(s.ProxySites, other.ProxySites) && slices.Equal(s.ProxyIp, other.ProxyIp) &&
 		slices.Equal(s.BlockSites, other.BlockSites) && slices.Equal(s.BlockIp, other.BlockIp) &&
-		s.GeoSiteURL == other.GeoSiteURL && s.GeoIPURL == other.GeoIPURL
+		s.GeoSiteURL == other.GeoSiteURL && s.GeoIPURL == other.GeoIPURL && s.GlobalProxy == other.GlobalProxy
 }
 
 // forStandardGeoFiles drops tokens written for the profile's own geo files that the
@@ -248,6 +251,13 @@ func buildJsonRoutingSpec(object map[string]any) (jsonRoutingSpec, error) {
 	}
 	if spec.GeoIPURL, err = routingString(object, "Geoipurl"); err != nil {
 		return spec, err
+	}
+	// Lenient on purpose: JSON configs never read it, so a bool must not void the profile.
+	switch v := object["GlobalProxy"].(type) {
+	case string:
+		spec.GlobalProxy = v
+	case bool:
+		spec.GlobalProxy = strconv.FormatBool(v)
 	}
 	order, err := routingString(object, "RouteOrder")
 	if err != nil {

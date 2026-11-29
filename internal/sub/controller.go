@@ -67,8 +67,11 @@ type SUBController struct {
 	happConfig          HappConfig
 	incyConfig          IncyConfig
 
-	subIncyEnableRouting bool
-	subIncyRoutingRules  string
+	subIncyEnableRouting   bool
+	subIncyRoutingRules    string
+	subIncyRoutingFromHapp bool
+	perAppListURL          bool
+	subGuide               string
 
 	subPath            string
 	subPathAliases     []string
@@ -135,8 +138,11 @@ type subControllerConfig struct {
 	happConfig       HappConfig
 	incyConfig       IncyConfig
 
-	subIncyEnableRouting bool
-	subIncyRoutingRules  string
+	subIncyEnableRouting   bool
+	subIncyRoutingRules    string
+	subIncyRoutingFromHapp bool
+	perAppListURL          bool
+	subGuide               string
 }
 
 type SUBControllerOption func(*subControllerConfig)
@@ -274,6 +280,20 @@ func WithSUBIncyRoutingRules(value string) SUBControllerOption {
 	return func(config *subControllerConfig) { config.subIncyRoutingRules = value }
 }
 
+func WithSUBIncyRoutingFromHapp(value bool) SUBControllerOption {
+	return func(config *subControllerConfig) { config.subIncyRoutingFromHapp = value }
+}
+
+// WithSUBPerAppListURL makes INCY fetch the per-app list from the
+// subscription's per-app.txt link instead of a header.
+func WithSUBPerAppListURL(value bool) SUBControllerOption {
+	return func(config *subControllerConfig) { config.perAppListURL = value }
+}
+
+func WithSUBGuide(value string) SUBControllerOption {
+	return func(config *subControllerConfig) { config.subGuide = value }
+}
+
 func WithSUBHappConfig(value HappConfig) SUBControllerOption {
 	return func(config *subControllerConfig) { config.happConfig = value }
 }
@@ -324,8 +344,11 @@ func NewSUBController(g *gin.RouterGroup, options ...SUBControllerOption) *SUBCo
 		happConfig:          config.happConfig,
 		incyConfig:          config.incyConfig,
 
-		subIncyEnableRouting: config.subIncyEnableRouting,
-		subIncyRoutingRules:  config.subIncyRoutingRules,
+		subIncyEnableRouting:   config.subIncyEnableRouting,
+		subIncyRoutingRules:    config.subIncyRoutingRules,
+		subIncyRoutingFromHapp: config.subIncyRoutingFromHapp,
+		perAppListURL:          config.perAppListURL,
+		subGuide:               config.subGuide,
 
 		subPath:            config.subPath,
 		subPathAliases:     config.subPathAliases,
@@ -360,6 +383,7 @@ func (a *SUBController) initRouter(g *gin.RouterGroup) {
 	gLink.HEAD(":subid", a.subs)
 	gLink.GET(":subid/hwid-status", a.hwidStatus)
 	gLink.HEAD(":subid/hwid-status", a.hwidStatus)
+	gLink.GET(":subid/"+perAppListFile, a.perAppList)
 	if a.jsonEnabled {
 		gJson := g.Group(a.subJsonPath, setNoCacheHeaders, captureForEdges)
 		gJson.GET(":subid", a.subJsons)
@@ -406,6 +430,7 @@ func (a *SUBController) registerSubPathAliases(g *gin.RouterGroup) {
 		gAlias.HEAD(":subid", a.subs)
 		gAlias.GET(":subid/hwid-status", a.hwidStatus)
 		gAlias.HEAD(":subid/hwid-status", a.hwidStatus)
+		gAlias.GET(":subid/"+perAppListFile, a.perAppList)
 	}
 }
 
@@ -529,6 +554,11 @@ func (a *SUBController) subs(c *gin.Context) {
 		logSubscriptionRoute(userAgent, "json")
 		return
 	}
+	if isAutoSelectJsonClient(userAgent) && hasEntrylessAutoSelect() && a.serveJsonBody(c, true, "application/json; charset=utf-8", false) {
+		a.recordSubscriptionFetch(c)
+		logSubscriptionRoute(userAgent, "json-auto-select")
+		return
+	}
 	logSubscriptionRoute(userAgent, "raw")
 	subId := c.Param("subid")
 	scheme, host, hostWithPort, _ := a.subService.ResolveRequest(c)
@@ -539,6 +569,13 @@ func (a *SUBController) subs(c *gin.Context) {
 		writeSubError(c, err)
 	} else {
 		var result strings.Builder
+		happManaged := a.happConfig.AutoDetect && IsHappClient(userAgent)
+		if happManaged {
+			for _, line := range happBodyParams(a.happConfig) {
+				result.WriteString(line)
+				result.WriteString("\n")
+			}
+		}
 		for _, sub := range subs {
 			result.WriteString(sub)
 			result.WriteString("\n")
@@ -550,9 +587,8 @@ func (a *SUBController) subs(c *gin.Context) {
 		a.ApplyCommonHeaders(c, header, a.updateInterval, metadata.Title, metadata.SupportURL, metadata.ProfileURL, metadata.Announce, a.subEnableRouting, a.subRoutingRules, a.subHideSettings)
 
 		// Incy's profile rides the raw body; other clients must not see that line (#6062).
-		if IsIncyClient(userAgent) && a.subIncyEnableRouting && a.subIncyRoutingRules != "" {
-			incyRules, _, err := resolveIncyRoutingSource(a.subIncyRoutingRules)
-			if err == nil && strings.TrimSpace(incyRules) != "" {
+		if IsIncyClient(userAgent) && a.subIncyEnableRouting {
+			if incyRules := a.incyRoutingBodyLine(); incyRules != "" {
 				result.WriteString(incyRules)
 				result.WriteString("\n")
 				// INCY ranks a Routing header above a body line, so the shared
@@ -577,6 +613,48 @@ func (a *SUBController) recordSubscriptionFetch(c *gin.Context) {
 	if err := a.subService.RecordSubscriptionFetch(c.Param("subid")); err != nil {
 		logger.Warning("Failed to record subscription fetch:", err)
 	}
+}
+
+// incyRoutingBodyLine is INCY's routing profile: its own setting, or the Happ
+// profile re-wrapped when the admin keeps one shared list for both apps.
+func (a *SUBController) incyRoutingBodyLine() string {
+	if a.subIncyRoutingFromHapp {
+		return incyRoutingFromHapp(a.subRoutingRules)
+	}
+	if strings.TrimSpace(a.subIncyRoutingRules) == "" {
+		return ""
+	}
+	incyRules, _, err := resolveIncyRoutingSource(a.subIncyRoutingRules)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(incyRules)
+}
+
+const perAppListFile = "per-app.txt"
+
+// perAppList serves the shared per-app package list, one per line, for INCY's
+// URL form of Per-App-Proxy-List; only a known subscription gets it.
+func (a *SUBController) perAppList(c *gin.Context) {
+	_, found, err := a.clientService.HwidSlotStatusForSubID(c.Param("subid"))
+	if err != nil || !found {
+		writeSubError(c, err)
+		return
+	}
+	list := joinPackageList(a.incyConfig.PerAppProxyList)
+	if list == "" {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(strings.ReplaceAll(list, ",", "\n")+"\n"))
+}
+
+func (a *SUBController) perAppListLink(c *gin.Context) string {
+	if !a.perAppListURL || a.subService == nil || c.Param("subid") == "" || joinPackageList(a.incyConfig.PerAppProxyList) == "" {
+		return ""
+	}
+	scheme, _, hostWithPort, _ := a.subService.ResolveRequest(c)
+	return fmt.Sprintf("%s://%s%s%s/%s", scheme, hostWithPort, a.subPath, url.PathEscape(c.Param("subid")), perAppListFile)
 }
 
 func shouldAutoServeClash(autoDetect, clashEnabled, wantsHTML bool, userAgent string, userAgentRegex *regexp.Regexp) bool {
@@ -719,30 +797,49 @@ func (a *SUBController) subPageContext(page PageData) map[string]any {
 	updateHours, _ := strconv.Atoi(subUpdates)
 
 	return map[string]any{
-		"sId":           page.SId,
-		"enabled":       page.Enabled,
-		"isOnline":      page.IsOnline,
-		"download":      page.Download,
-		"upload":        page.Upload,
-		"total":         page.Total,
-		"used":          page.Used,
-		"remained":      page.Remained,
-		"expire":        page.Expire,
-		"lastOnline":    page.LastOnline,
-		"downloadByte":  page.DownloadByte,
-		"uploadByte":    page.UploadByte,
-		"totalByte":     page.TotalByte,
-		"subUrl":        page.SubUrl,
-		"subJsonUrl":    page.SubJsonUrl,
-		"subClashUrl":   page.SubClashUrl,
-		"subTitle":      page.SubTitle,
-		"subSupportUrl": page.SubSupportUrl,
-		"subUpdates":    updateHours,
-		"links":         page.Result,
-		"emails":        page.Emails,
-		"datepicker":    datepicker,
-		"announce":      page.SubAnnounce,
+		"sId":            page.SId,
+		"enabled":        page.Enabled,
+		"isOnline":       page.IsOnline,
+		"download":       page.Download,
+		"upload":         page.Upload,
+		"total":          page.Total,
+		"used":           page.Used,
+		"remained":       page.Remained,
+		"expire":         page.Expire,
+		"lastOnline":     page.LastOnline,
+		"downloadByte":   page.DownloadByte,
+		"uploadByte":     page.UploadByte,
+		"totalByte":      page.TotalByte,
+		"subUrl":         page.SubUrl,
+		"subJsonUrl":     page.SubJsonUrl,
+		"subClashUrl":    page.SubClashUrl,
+		"subTitle":       page.SubTitle,
+		"subSupportUrl":  page.SubSupportUrl,
+		"subUpdates":     updateHours,
+		"links":          page.Result,
+		"emails":         page.Emails,
+		"datepicker":     datepicker,
+		"announce":       page.SubAnnounce,
+		"guide":          a.subGuide,
+		"routingExports": a.pageRoutingExports(),
 	}
+}
+
+// pageRoutingExports is nil unless Happ routing is on with a usable profile,
+// so the page never offers rules the subscription itself does not push.
+func (a *SUBController) pageRoutingExports() *RoutingExports {
+	if !a.subEnableRouting {
+		return nil
+	}
+	source := a.subRoutingRules
+	if strings.TrimSpace(source) == "" {
+		source = a.subJsonRoutingRules
+	}
+	exports, ok := routingExportsFor(source)
+	if !ok {
+		return nil
+	}
+	return &exports
 }
 
 func (a *SUBController) enforceHwid(c *gin.Context) bool {
@@ -1038,5 +1135,15 @@ func (a *SUBController) ApplyCommonHeaders(
 	}
 
 	ApplyHappHeaders(c, a.happConfig, happManaged)
-	ApplyIncyHeaders(c, a.incyConfig, a.incyConfig.AutoDetect && incyClient)
+	if happManaged && len(joinPackageList(a.happConfig.PerAppList)) > happHeaderListMax {
+		// Every format drops it: past 4 KB nginx answers 502. Only a raw body has
+		// the #per-app lines; a JSON one loses per-app rather than the whole update.
+		c.Writer.Header().Del("Per-App-Proxy-Mode")
+		c.Writer.Header().Del("Per-App-Proxy-List")
+	}
+	incyCfg := a.incyConfig
+	if incyClient {
+		incyCfg.PerAppProxyListURL = a.perAppListLink(c)
+	}
+	ApplyIncyHeaders(c, incyCfg, a.incyConfig.AutoDetect && incyClient)
 }
