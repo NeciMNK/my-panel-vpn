@@ -51,10 +51,23 @@ const basicFields: { key: HappRoutingListKey; label: string; placeholder: string
   },
 ];
 
-type BasicBuffers = Record<HappRoutingListKey, string>;
+const geoUrlFields = [
+  { key: 'Geositeurl', label: 'subHappGeositeUrl' },
+  { key: 'Geoipurl', label: 'subHappGeoipUrl' },
+] as const;
+type GeoUrlKey = (typeof geoUrlFields)[number]['key'];
+
+type BasicBuffers = Record<HappRoutingListKey | GeoUrlKey, string>;
+
+const geoUrl = (profile: HappRoutingProfile | null, key: GeoUrlKey) => {
+  const value = profile?.[key];
+  return typeof value === 'string' ? value : '';
+};
 
 function basicBuffers(profile: HappRoutingProfile | null): BasicBuffers {
   return {
+    Geositeurl: geoUrl(profile, 'Geositeurl'),
+    Geoipurl: geoUrl(profile, 'Geoipurl'),
     DirectSites: profile?.DirectSites?.join('\n') ?? '',
     ProxySites: profile?.ProxySites?.join('\n') ?? '',
     BlockSites: profile?.BlockSites?.join('\n') ?? '',
@@ -70,6 +83,13 @@ function mergeBasicRules(profile: HappRoutingProfile, buffers: BasicBuffers): Ha
   for (const { key } of basicFields) {
     if (buffers[key] !== (profile[key]?.join('\n') ?? '')) {
       next[key] = parseHappRoutingList(buffers[key]);
+    }
+  }
+  for (const { key } of geoUrlFields) {
+    const value = buffers[key].trim();
+    if (value !== geoUrl(profile, key)) {
+      if (value) next[key] = value;
+      else delete next[key];
     }
   }
   return next;
@@ -162,6 +182,24 @@ export default function HappRoutingEditorModal({
                           rows={2}
                           value={buffers[key]}
                           placeholder={placeholder}
+                          onChange={(event) =>
+                            setBuffers((previous) => ({ ...previous, [key]: event.target.value }))
+                          }
+                        />
+                      </div>
+                    ))}
+                    {geoUrlFields.map(({ key, label }) => (
+                      <div key={key}>
+                        <label
+                          htmlFor={`${fieldId}-${key}`}
+                          style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}
+                        >
+                          {t(`pages.settings.${label}`)}
+                        </label>
+                        <Input
+                          id={`${fieldId}-${key}`}
+                          value={buffers[key]}
+                          placeholder="https://github.com/.../releases/latest/download/geosite.dat"
                           onChange={(event) =>
                             setBuffers((previous) => ({ ...previous, [key]: event.target.value }))
                           }

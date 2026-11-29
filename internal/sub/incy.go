@@ -1,6 +1,8 @@
 package sub
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/base64"
 	"regexp"
 	"strings"
@@ -42,6 +44,8 @@ type IncyConfig struct {
 	PerAppProxyEnable string
 	PerAppProxyMode   string
 	PerAppProxyList   string
+	// PerAppProxyListURL, set per request, replaces the inline list with a link to it.
+	PerAppProxyListURL string
 
 	FragmentationEnable   string
 	FragmentationLength   string
@@ -104,9 +108,9 @@ func incyASCII(v string) bool {
 	return true
 }
 
-// incyPackageList joins a comma- or line-separated app list as CSV, since a
+// joinPackageList joins a comma- or line-separated app list as CSV, since a
 // header cannot carry the newlines the settings textarea accepts.
-func incyPackageList(v string) string {
+func joinPackageList(v string) string {
 	entries := strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == '\n' || r == '\r' })
 	kept := entries[:0]
 	for _, entry := range entries {
@@ -158,7 +162,11 @@ func ApplyIncyHeaders(c *gin.Context, cfg IncyConfig, isIncy bool) {
 
 	set("Per-App-Proxy-Enable", incyOnOff(cfg.PerAppProxyEnable))
 	set("Per-App-Proxy-Mode", incyEnum(cfg.PerAppProxyMode, "bypass", "proxy"))
-	set("Per-App-Proxy-List", incyPackageList(cfg.PerAppProxyList))
+	if cfg.PerAppProxyListURL != "" {
+		set("Per-App-Proxy-List", sanitizeHeaderValue(cfg.PerAppProxyListURL))
+	} else {
+		set("Per-App-Proxy-List", incyCompressedList(joinPackageList(cfg.PerAppProxyList)))
+	}
 
 	set("Fragmentation-Enable", incyOnOff(cfg.FragmentationEnable))
 	set("Fragmentation-Length", incyMatch(cfg.FragmentationLength, incyRangeRegex))
@@ -177,4 +185,29 @@ func ApplyIncyHeaders(c *gin.Context, cfg IncyConfig, isIncy bool) {
 	set("Server-Address-Resolve-Enable", incyOnOff(cfg.ServerAddressResolveEnable))
 	set("Server-Address-Resolve-Dns-Domain", sanitizeHeaderValue(cfg.ServerAddressResolveDnsDomain))
 	set("Server-Address-Resolve-Dns-Ip", sanitizeHeaderValue(cfg.ServerAddressResolveDnsIp))
+}
+
+// incyGzipThreshold keeps short lists readable; past it the gzip form is what
+// keeps a several-hundred-app list inside reverse-proxy header buffers.
+const incyGzipThreshold = 512
+
+// incyCompressedList returns INCY's `base64:gzip:` form of a long list when it
+// is actually shorter than the plain CSV.
+func incyCompressedList(csv string) string {
+	if len(csv) <= incyGzipThreshold {
+		return csv
+	}
+	var buf bytes.Buffer
+	zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	if _, err := zw.Write([]byte(csv)); err != nil {
+		return csv
+	}
+	if err := zw.Close(); err != nil {
+		return csv
+	}
+	packed := "base64:gzip:" + base64.StdEncoding.EncodeToString(buf.Bytes())
+	if len(packed) >= len(csv) {
+		return csv
+	}
+	return packed
 }

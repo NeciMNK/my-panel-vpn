@@ -139,16 +139,55 @@ func ApplyHappHeaders(c *gin.Context, cfg HappConfig, isHapp bool) {
 		c.Writer.Header().Set("Socks-Auth-Mode", mode)
 		c.Writer.Header().Set("Http-Auth-Mode", mode)
 	}
-	if mode := strings.TrimSpace(cfg.PerAppMode); mode != "" && mode != "off" {
-		switch strings.ToLower(mode) {
-		case "include":
-			mode = "on"
-		case "exclude":
-			mode = "bypass"
-		}
+	if mode := happPerAppMode(cfg.PerAppMode); mode != "" {
 		c.Writer.Header().Set("Per-App-Proxy-Mode", mode)
-		if list := strings.TrimSpace(cfg.PerAppList); list != "" {
+		if list := joinPackageList(cfg.PerAppList); list != "" {
 			c.Writer.Header().Set("Per-App-Proxy-List", list)
 		}
+	}
+}
+
+func happPerAppMode(raw string) string {
+	mode := strings.ToLower(strings.TrimSpace(raw))
+	switch mode {
+	case "", "off":
+		return ""
+	case "include":
+		return "on"
+	case "exclude":
+		return "bypass"
+	}
+	return mode
+}
+
+// happHeaderListMax is the per-app list size above which the raw body line is
+// its only carrier: proxies with 4-8 KB header buffers reject larger responses.
+const happHeaderListMax = 1024
+
+// happBodyParams returns the app-management `#key: value` lines Happ reads from
+// the top of a raw subscription body, the carrier that has no size limit.
+func happBodyParams(cfg HappConfig) []string {
+	mode := happPerAppMode(cfg.PerAppMode)
+	if mode == "" {
+		return nil
+	}
+	lines := []string{"#per-app-proxy-mode: " + mode}
+	if list := joinPackageList(cfg.PerAppList); list != "" {
+		lines = append(lines, "#per-app-proxy-list: "+list)
+	}
+	return lines
+}
+
+// applySharedPerAppList fills each app's blank per-app list from the shared
+// one; an app-specific list still wins so existing setups keep working.
+func applySharedPerAppList(shared string, happ *HappConfig, incy *IncyConfig) {
+	if strings.TrimSpace(shared) == "" {
+		return
+	}
+	if strings.TrimSpace(happ.PerAppList) == "" {
+		happ.PerAppList = shared
+	}
+	if strings.TrimSpace(incy.PerAppProxyList) == "" {
+		incy.PerAppProxyList = shared
 	}
 }

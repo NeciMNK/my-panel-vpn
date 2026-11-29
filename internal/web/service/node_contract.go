@@ -143,6 +143,9 @@ type NodeMutationRequest struct {
 	Country             string   `json:"country" form:"country"`
 	AlertCpu            int      `json:"alertCpu" form:"alertCpu"`
 	AlertMemory         int      `json:"alertMemory" form:"alertMemory"`
+	// SkipReachabilityCheck saves an edit to a node that is offline right now;
+	// it is never stored, the next heartbeat reports the real state.
+	SkipReachabilityCheck bool `json:"skipReachabilityCheck,omitempty" form:"skipReachabilityCheck"`
 }
 
 func (r *NodeMutationRequest) validateCredentials(create bool) error {

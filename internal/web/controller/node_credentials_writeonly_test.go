@@ -277,3 +277,56 @@ func TestNodeControllerUpdateDisabledNodeSkipsReachabilityProbe(t *testing.T) {
 		t.Fatalf("stored address=%q enable=%v, want node.invalid disabled", stored.Address, stored.Enable)
 	}
 }
+
+// An enabled node that is offline could only be repointed via SQL: every save
+// probed it. "Save anyway" (skipReachabilityCheck) must store the edit unprobed.
+func TestNodeControllerUpdateEnabledNodeSaveAnyway(t *testing.T) {
+	engine := newNodeCredentialTestEngine(t)
+	dead, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadPort := dead.Addr().(*net.TCPAddr).Port
+	_ = dead.Close()
+	node := &model.Node{
+		Name: "offline-node", Scheme: "http", Address: "127.0.0.1", Port: deadPort, BasePath: "/",
+		ApiToken: "stored-secret-token", Enable: true, AllowPrivateAddress: true,
+	}
+	if err := database.GetDB().Create(node).Error; err != nil {
+		t.Fatalf("seed node: %v", err)
+	}
+	update := func(skip bool) string {
+		t.Helper()
+		raw, _ := json.Marshal(map[string]any{
+			"name": "offline-node", "scheme": "http", "address": "node.invalid", "port": deadPort,
+			"basePath": "/", "apiToken": "", "enable": true, "allowPrivateAddress": true,
+			"skipReachabilityCheck": skip,
+		})
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/panel/api/nodes/update/"+strconv.Itoa(node.Id), strings.NewReader(string(raw)))
+		req.Header.Set("Content-Type", "application/json")
+		engine.ServeHTTP(w, req)
+		return w.Body.String()
+	}
+	storedAddress := func() string {
+		t.Helper()
+		var stored model.Node
+		if err := database.GetDB().Where("id = ?", node.Id).First(&stored).Error; err != nil {
+			t.Fatal(err)
+		}
+		return stored.Address
+	}
+
+	if body := update(false); !strings.Contains(body, `"success":false`) {
+		t.Fatalf("probed update of an offline node succeeded: %s", body)
+	}
+	if got := storedAddress(); got != "127.0.0.1" {
+		t.Fatalf("refused update stored address %q", got)
+	}
+	if body := update(true); !strings.Contains(body, `"success":true`) {
+		t.Fatalf("save-anyway update refused: %s", body)
+	}
+	if got := storedAddress(); got != "node.invalid" {
+		t.Fatalf("save-anyway stored address %q, want node.invalid", got)
+	}
+}

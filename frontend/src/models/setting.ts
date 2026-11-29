@@ -96,6 +96,10 @@ export class AllSetting {
   subJsonObservatory = '';
   subThemeDir = '';
   subHideSettings = false;
+  subGuide = '';
+  subPerAppList = '';
+  subPerAppListUrl = false;
+  subIncyRoutingFromHapp = false;
   subHappAutoDetect = false;
   subHappRoutingUpdate = false;
   subHappProviderId = '';

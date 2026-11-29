@@ -21,6 +21,8 @@ interface SubPageData {
   emails?: string[];
   datepicker?: 'gregorian' | 'jalalian';
   announce?: string;
+  guide?: string;
+  routingExports?: { v2rayngRules?: string; v2raytunProfile?: string } | null;
   downloadByte?: string | number;
   uploadByte?: string | number;
   usedByte?: string | number;

@@ -101,6 +101,7 @@ export interface AllSetting {
   subEnableRouting: boolean;
   subEncrypt: boolean;
   subExpiredTemplate: string;
+  subGuide: string;
   subHappAlwaysHwid: boolean;
   subHappAutoConnect: boolean;
   subHappAutoConnectType: string;
@@ -155,6 +156,7 @@ export interface AllSetting {
   subIncyResolveDnsDomain: string;
   subIncyResolveDnsIp: string;
   subIncyResolveEnable: string;
+  subIncyRoutingFromHapp: boolean;
   subIncyRoutingRules: string;
   subIncySortOrder: string;
   subIncySupportEmail: string;
@@ -175,6 +177,8 @@ export interface AllSetting {
   subListen: string;
   subPath: string;
   subPathAliases: string;
+  subPerAppList: string;
+  subPerAppListUrl: boolean;
   subPort: number;
   subProfileMode: string;
   subProfileUrl: string;
@@ -308,6 +312,7 @@ export interface AllSettingView {
   subEnableRouting: boolean;
   subEncrypt: boolean;
   subExpiredTemplate: string;
+  subGuide: string;
   subHappAlwaysHwid: boolean;
   subHappAutoConnect: boolean;
   subHappAutoConnectType: string;
@@ -362,6 +367,7 @@ export interface AllSettingView {
   subIncyResolveDnsDomain: string;
   subIncyResolveDnsIp: string;
   subIncyResolveEnable: string;
+  subIncyRoutingFromHapp: boolean;
   subIncyRoutingRules: string;
   subIncySortOrder: string;
   subIncySupportEmail: string;
@@ -382,6 +388,8 @@ export interface AllSettingView {
   subListen: string;
   subPath: string;
   subPathAliases: string;
+  subPerAppList: string;
+  subPerAppListUrl: boolean;
   subPort: number;
   subProfileMode: string;
   subProfileUrl: string;
@@ -1248,6 +1256,7 @@ export interface NodeMutationRequest {
   port: number;
   remark: string;
   scheme: string;
+  skipReachabilityCheck?: boolean;
   tlsVerifyMode: string;
 }
 

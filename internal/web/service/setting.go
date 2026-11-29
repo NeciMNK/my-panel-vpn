@@ -168,6 +168,10 @@ var defaultValueMap = map[string]string{
 	"subEnableRouting":            "false",
 	"subRoutingRules":             "",
 	"subHideSettings":             "false",
+	"subGuide":                    "",
+	"subPerAppList":               "",
+	"subPerAppListUrl":            "false",
+	"subIncyRoutingFromHapp":      "false",
 	"subHappAutoDetect":           "false",
 	"subHappRoutingUpdate":        "false",
 	"subHappProviderId":           "",
@@ -1242,6 +1246,22 @@ func (s *SettingService) GetSubRoutingRules() (string, error) {
 
 func (s *SettingService) GetSubHideSettings() (bool, error) {
 	return s.getBool("subHideSettings")
+}
+
+func (s *SettingService) GetSubGuide() (string, error) {
+	return s.getString("subGuide")
+}
+
+func (s *SettingService) GetSubPerAppList() (string, error) {
+	return s.getString("subPerAppList")
+}
+
+func (s *SettingService) GetSubPerAppListUrl() (bool, error) {
+	return s.getBool("subPerAppListUrl")
+}
+
+func (s *SettingService) GetSubIncyRoutingFromHapp() (bool, error) {
+	return s.getBool("subIncyRoutingFromHapp")
 }
 
 func (s *SettingService) GetSubHappRoutingUpdate() (bool, error) {

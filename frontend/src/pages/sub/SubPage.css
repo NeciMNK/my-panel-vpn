@@ -619,3 +619,42 @@ a.sub-row-title:hover {
     display: none;
   }
 }
+
+.sub-guide {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.sub-guide h2,
+.sub-guide h3,
+.sub-guide h4,
+.sub-guide h5 {
+  margin: 16px 0 8px;
+}
+
+.sub-guide-code {
+  position: relative;
+  margin: 8px 0 12px;
+}
+
+.sub-guide-code pre {
+  margin: 0;
+  padding: 10px 44px 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.12);
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+}
+
+.sub-guide-copy {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+}
+
+.sub-guide-exports {
+  margin-top: 24px;
+}

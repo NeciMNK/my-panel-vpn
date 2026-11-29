@@ -389,6 +389,43 @@ export default function SubscriptionGeneralTab({
               </SettingListItem>
               <SettingListItem
                 paddings="small"
+                title={t('pages.settings.subGuide')}
+                description={t('pages.settings.subGuideDesc')}
+              >
+                <Input.TextArea
+                  aria-label={t('pages.settings.subGuide')}
+                  value={allSetting.subGuide}
+                  rows={6}
+                  placeholder={'## Android\n1. Install v2rayNG\n```\nhttps://...\n```'}
+                  onChange={(e) => updateSetting({ subGuide: e.target.value })}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.subPerAppList')}
+                description={t('pages.settings.subPerAppListDesc')}
+              >
+                <Input.TextArea
+                  aria-label={t('pages.settings.subPerAppList')}
+                  value={allSetting.subPerAppList}
+                  rows={4}
+                  placeholder={'org.telegram.messenger\ncom.google.android.youtube'}
+                  onChange={(e) => updateSetting({ subPerAppList: e.target.value })}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.subPerAppListUrl')}
+                description={t('pages.settings.subPerAppListUrlDesc')}
+              >
+                <Switch
+                  aria-label={t('pages.settings.subPerAppListUrl')}
+                  checked={allSetting.subPerAppListUrl}
+                  onChange={(v) => updateSetting({ subPerAppListUrl: v })}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
                 title={t('pages.settings.subThemeDir')}
                 description={
                   <>

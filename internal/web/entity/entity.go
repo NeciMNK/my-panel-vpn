@@ -152,6 +152,12 @@ type AllSetting struct {
 	SubJsonObservatory          string `json:"subJsonObservatory" form:"subJsonObservatory"`
 	SubThemeDir                 string `json:"subThemeDir" form:"subThemeDir"`
 	SubHideSettings             bool   `json:"subHideSettings" form:"subHideSettings"`
+	// SubGuide is Markdown shown on the subscription page's Instructions tab.
+	SubGuide string `json:"subGuide" form:"subGuide"`
+	// SubPerAppList is the package list Happ and INCY share when their own list is blank.
+	SubPerAppList          string `json:"subPerAppList" form:"subPerAppList"`
+	SubPerAppListUrl       bool   `json:"subPerAppListUrl" form:"subPerAppListUrl"`
+	SubIncyRoutingFromHapp bool   `json:"subIncyRoutingFromHapp" form:"subIncyRoutingFromHapp"`
 
 	// Happ client customization settings (app-management / routing / UX).
 	SubHappAutoDetect          bool   `json:"subHappAutoDetect" form:"subHappAutoDetect"`
